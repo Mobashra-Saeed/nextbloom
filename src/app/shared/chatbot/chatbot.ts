@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { VoiceService } from '../../services/voice';
+import { environment } from '../../../environments/environment';
 
 interface ChatMessage {
   sender: 'bot' | 'user';
@@ -108,7 +109,7 @@ export class ChatbotComponent implements OnInit, OnDestroy {
     this.isTyping.set(true);
 
     try {
-      const response = await fetch('https://nextbloom-backend.vercel.app/api/chat', {
+      const response = await fetch(`${environment.apiBaseUrl}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: text })

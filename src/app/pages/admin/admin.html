@@ -7,10 +7,18 @@
 
 
 
-        <section *ngIf="!isAuthenticated" class="card login-card">
+        <section *ngIf="isCheckingSession" class="card login-card">
+            <p>Verifying admin session...</p>
+        </section>
+
+        <section *ngIf="!isCheckingSession && !isAuthenticated" class="card login-card">
             <h2>Admin Sign In</h2>
+            <label for="adminUsername">Username</label>
+            <input id="adminUsername" type="text" [(ngModel)]="usernameInput" autocomplete="username"
+                placeholder="Enter admin username" />
             <label for="adminPassword">Password</label>
-            <input id="adminPassword" type="password" [(ngModel)]="passwordInput" placeholder="Enter admin password" />
+            <input id="adminPassword" type="password" [(ngModel)]="passwordInput" autocomplete="current-password"
+                placeholder="Enter admin password" />
             <button type="button" (click)="login()">Enter Admin Panel</button>
             <p *ngIf="loginError" class="error">{{ loginError }}</p>
         </section>

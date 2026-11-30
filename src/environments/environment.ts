@@ -1,4 +1,4 @@
 export const environment = {
   production: false,
-  adminPanelPassword: 'nextbloom2025@)@%'
+  apiBaseUrl: 'https://nextbloom-backend.vercel.app'
 };

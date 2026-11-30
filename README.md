@@ -42,11 +42,11 @@ flowchart LR
 |---|---|
 | Angular routing and standalone components | Lazy-loads the storefront, product, cart, wishlist, checkout, chatbot, admin, and not-found views. |
 | `EcommerceStore` | Defines `Product`, `CartItem`, and `NewProductInput` types; manages signals, filtering, IDs, cart quantities, wishlist entries, checkout access, and browser persistence. |
-| Product catalog and admin UI | Seeds product data in code, filters by category, renders product details, and supports add/delete operations through the in-browser store. |
+| Product catalog and admin UI | Seeds product data in code, filters by category, renders product details, and supports add/delete operations through the in-browser store after server-verified admin sign-in. |
 | Cart and checkout | Computes subtotal and totals, validates checkout fields, and constructs a WhatsApp order URL. |
 | `ChatbotComponent` and `VoiceService` | Posts chat messages to the backend and uses the browser Web Speech API for speech recognition and speech synthesis. |
 | Express backend | Loads environment variables, initializes `@google/genai`, exposes `POST /api/chat`, and handles provider, quota, and configuration responses. |
-| Browser storage | Uses `localStorage` for catalog, cart, and wishlist data and `sessionStorage` for the admin authentication flag. |
+| Browser storage | Uses `localStorage` for catalog, cart, and wishlist data and `sessionStorage` for a short-lived signed admin session token. |
 
 ## Tech Stack
 
@@ -115,7 +115,7 @@ npm install
 npm start
 ```
 
-The Angular development server uses `proxy.conf.json`, which proxies `/api` to `https://nextbloom-backend.vercel.app`. The chatbot component currently calls the production backend URL directly.
+In development, the Angular environment uses a relative API URL and `proxy.conf.json` forwards `/api` requests to the local backend at `http://localhost:3000`. Production builds use the deployed Vercel backend URL.
 
 ```powershell
 npm run build
@@ -125,13 +125,16 @@ npm run watch
 
 ### Backend
 
-Create `nextbloom-backend/.env` with only the variables referenced by `server.js`:
+Copy `nextbloom-backend/.env.example` to `nextbloom-backend/.env` and set the variables. Keep the `.env` file private and out of Git:
 
 ```dotenv
 PORT=3000
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.6-flash
 DEBUG_CHAT_ERRORS=false
+ADMIN_USERNAME=
+ADMIN_PASSWORD=
+ADMIN_SESSION_SECRET=
 ```
 
 Then start the backend:
@@ -142,11 +145,11 @@ npm install
 node server.js
 ```
 
-`GEMINI_API_KEY` is required for `POST /api/chat`; without it, the endpoint returns HTTP 503. `GEMINI_MODEL` is optional and defaults to `gemini-3.6-flash`. `DEBUG_CHAT_ERRORS=true` adds provider error details to backend 500 and fallback responses. `PORT` is optional and defaults to `3000`.
+`GEMINI_API_KEY` is required for `POST /api/chat`; without it, the endpoint returns HTTP 503. `GEMINI_MODEL` is optional and defaults to `gemini-3.6-flash`. `DEBUG_CHAT_ERRORS=true` adds provider error details to backend 500 and fallback responses. `PORT` is optional and defaults to `3000`. Admin sign-in requires `ADMIN_USERNAME`, a unique `ADMIN_PASSWORD` of at least 16 characters, and an `ADMIN_SESSION_SECRET` of at least 32 characters. Generate the session secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"` and set all three values in the local `.env` and Vercel environment settings. The admin credentials are checked only by the backend; there is no password-change endpoint, so only someone with access to the deployment environment can change them. The storefront hides the admin link, but `/admin` remains reachable and requires sign-in.
 
 ## Limitations & Future Work
 
 - Product, cart, and wishlist data are stored only in browser `localStorage`; the repository has no database, server-side catalog, or cross-device synchronization.
-- Admin access uses `environment.adminPanelPassword` and a `sessionStorage` flag, so it is client-side authentication and should not be treated as authorization for protected server operations.
+- Admin sign-in is verified by the backend with expiring signed tokens. Product changes still use browser-local storage and are not shared across visitors or browsers.
 - Orders are transferred through a preformatted WhatsApp URL. The system has no order database, payment integration, inventory reduction, or server-side order confirmation.
 - The Gemini integration uses a single `POST /api/chat` request and has no persistent conversation history or authenticated per-user chat state; quota failures return a fixed fallback response.

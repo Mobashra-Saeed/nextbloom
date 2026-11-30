@@ -11,6 +11,13 @@
 npm-debug.log
 yarn-error.log
 .env
+.env.*
+!.env.example
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
 
 # IDEs and editors
 .idea/
